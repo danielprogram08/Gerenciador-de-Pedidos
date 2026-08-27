@@ -3,7 +3,7 @@ services:
     build:
       context: ./FRONT/gerenciador
       args:
-        VITE_API_URL: http://192.168.18.134:8080
+        VITE_API_URL: http://192.168.18.171:8080
     container_name: react-app
     restart: always
     ports:
@@ -43,7 +43,7 @@ services:
       - db_data:/var/lib/mysql
     networks:
       - network-application
-
+  
 networks:
   network-application:
     driver: bridge
