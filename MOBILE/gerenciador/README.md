@@ -75,7 +75,7 @@ npm install
 npm start
 ```
 
-O arquivo `.npmrc` já define `legacy-peer-deps=true`, então o `npm install` simples funciona (o npm 11 conflita `react@19.3.0` do Expo com um `react-dom` puxado pelo `expo-router`).
+O arquivo `.npmrc` define `legacy-peer-deps=true`, e o `package.json` usa `overrides` para alinhar `react` e `react-dom` na 19.3.0 (versão do Expo SDK 58). O EAS Build instala com `npm ci`, então o `package-lock.json` precisa permanecer sincronizado com o `package.json`.
 
 Não use `npm audit fix --force`: isso troca o Expo SDK e quebra o projeto.
 
@@ -106,7 +106,7 @@ A URL vem da variável `EXPO_PUBLIC_API_URL` no `.env` (veja `example.env`).
 | Emulador Android | `http://10.0.2.2:8080` |
 | Simulador iOS | `http://localhost:8080` |
 
-HTTP sem TLS é permitido no app (`usesCleartextTraffic` no Android e ATS no iOS) porque a API de homologação usa `http://`.
+HTTP sem TLS é permitido no app (`usesCleartextTraffic` via `expo-build-properties` no Android e ATS no iOS) porque a API de homologação usa `http://`.
 
 Depois de alterar o `.env`, recarregue o app por completo (Reload no Expo Go). Variáveis `EXPO_PUBLIC_` entram no bundle do cliente; não coloque segredos nelas.
 
@@ -171,6 +171,7 @@ Rotas de pedidos exigem perfil `ADMIN` no BACK. Sessão inválida (401/403) devo
 
 ```
 MOBILE/gerenciador/
+├── .npmrc                   # legacy-peer-deps para o npm 11 / EAS
 ├── app.json                 # Nome, ícones, splash, scheme, HTTP claro
 ├── example.env              # Modelo de EXPO_PUBLIC_API_URL
 ├── index.js                 # Entrada (expo-router)
@@ -181,6 +182,7 @@ MOBILE/gerenciador/
 │   ├── splash-icon.png      # Splash
 │   └── favicon.png
 ├── scripts/GenerateIcons.java
+├── scripts/eas-build.js      # Dispara o EAS com o caminho gravado no Git
 └── src/
     ├── app/                 # Rotas Expo Router
     │   ├── _layout.jsx
@@ -230,7 +232,7 @@ javac -encoding UTF-8 scripts/GenerateIcons.java
 java -cp scripts GenerateIcons ../..
 ```
 
-Os caminhos dos arquivos estão em `app.json` (`icon`, `splash`, `android.adaptiveIcon`).
+Os caminhos dos arquivos estão em `app.json` (`icon`, plugin `expo-splash-screen`, `android.adaptiveIcon`).
 
 ---
 
@@ -259,3 +261,58 @@ O Expo Go usa o ícone do próprio Expo Go. O ícone Neide aparece em **developm
 
 **Splash não atualiza no iOS**  
 Limpe o cache nativo ao gerar o binário (`npx expo run:ios --no-build-cache`) ou faça um build de preview/produção.
+
+---
+
+## Gerar o APK (Android)
+
+Não instale `eas-cli` com `npm install eas-cli` neste projeto. Use sempre o **npx** (versão mais recente, fora do `package.json`):
+
+```bash
+cd MOBILE/gerenciador
+npx --yes eas-cli@latest login
+npx --yes eas-cli@latest whoami
+npm run build:apk
+```
+
+`npm run build:apk` chama `scripts/eas-build.js`, que dispara o EAS com o caminho **exato** gravado no Git (`MOBILE/gerenciador`). No Git Bash do Windows o diretório corrente costuma aparecer em minúsculas (`mobile/gerenciador`); o EAS Build roda em Linux e aí não encontra o `package.json`.
+
+Se aparecer `Cannot find module 'indent-string'`, o cache do npx ficou corrompido. Apague a pasta `_npx` do cache do npm e rode de novo:
+
+```bash
+rm -rf "$LOCALAPPDATA/npm-cache/_npx"
+npx --yes eas-cli@latest --version
+```
+
+Isso usa o perfil `preview` do `eas.json`, que gera **.apk** (`android.buildType: "apk"`) para instalar no celular ou emulador. Na primeira vez:
+
+1. Crie/entre na conta em [expo.dev](https://expo.dev/signup)
+2. Rode `npx --yes eas-cli@latest login`
+3. Aceite criar o projeto no Expo e gerar o keystore (o EAS guarda a chave)
+
+Quando o build terminar, o CLI mostra o link para baixar o `.apk`.
+
+**No Windows, não use `--local`.** O EAS recusa build local de Android nesta plataforma (`Unsupported platform, macOS or Linux is required`). O comando certo no Windows é o da nuvem (`npm run build:apk`, sem `--local`).
+
+Se o build na nuvem falhar com `package.json does not exist in .../mobile/gerenciador` (às vezes mascarado como *Build complete hook*), use `npm run build:apk` em vez de chamar o `eas-cli` direto no Git Bash.
+
+Se a fase **Install dependencies** falhar com `npm ci` e lockfile fora de sincronia, rode `npx @expo/agent-cli install --fix` e confira se `.npmrc` ainda existe. Não apague o `.npmrc` nem rode `npm audit fix --force`.
+
+### Build na sua máquina (não Windows)
+
+`eas build --local` só funciona em **macOS ou Linux** (ou [WSL2](https://learn.microsoft.com/en-us/windows/wsl/install) no Windows).
+
+```bash
+npx --yes eas-cli@latest build -p android --profile preview --local
+```
+
+Com Android Studio no Windows, dá para gerar o APK pelo Gradle (não é o EAS local):
+
+```bash
+npx expo prebuild -p android
+npx expo run:android --variant release
+```
+
+O APK fica em `android/app/build/outputs/apk/release/`.
+
+O perfil `production` gera **.aab** (Play Store), não APK.

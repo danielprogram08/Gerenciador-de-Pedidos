@@ -5,12 +5,15 @@
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
     "expo": "~58.1.5",
+    "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
+    "expo-font": "~58.0.12",
     "expo-linking": "~58.0.18",
     "expo-print": "~58.0.9",
     "expo-router": "~58.1.2",
     "expo-secure-store": "~58.0.4",
     "expo-sharing": "~58.0.25",
+    "expo-splash-screen": "~58.0.16",
     "expo-status-bar": "~58.0.6",
     "react": "19.3.0",
     "react-native": "0.88.2",
@@ -21,7 +24,12 @@
     "start": "npx expo start",
     "android": "npx expo start --android",
     "ios": "npx expo start --ios",
-    "web": "npx expo start --web"
+    "web": "npx expo start --web",
+    "build:apk": "node ./scripts/eas-build.js -p android --profile preview"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   },
   "private": true
 }
