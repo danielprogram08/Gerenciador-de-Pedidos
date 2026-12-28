@@ -3,6 +3,7 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  PixelRatio,
   Platform,
   Pressable,
   ScrollView,
@@ -10,6 +11,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import SpinnerLoading from '../components/spinner-loading/spinner';
@@ -18,12 +20,41 @@ import { salvarToken } from '../services/auth';
 import { colors } from '../theme';
 
 const logo = require('../../assets/Neide.jpg');
+const LARGURA_BASE = 360;
+
+function escalaPorLargura(tamanho, largura) {
+  return PixelRatio.roundToNearestPixel((largura / LARGURA_BASE) * tamanho);
+}
+
+function limitar(valor, minimo, maximo) {
+  return Math.min(Math.max(valor, minimo), maximo);
+}
 
 function Login() {
   const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
   const [loading, setLoading] = useState(false);
   const [inputLogin, setInputLogin] = useState('');
   const [inputSenha, setInputSenha] = useState('');
+
+  const fontePlaceholder = limitar(escalaPorLargura(18, width), 15, 22);
+  const paddingHorizontalCampo = limitar(escalaPorLargura(16, width), 12, 22);
+  const alturaCampo = limitar(
+    PixelRatio.roundToNearestPixel(
+      Math.max(
+        escalaPorLargura(48, width),
+        fontePlaceholder * Math.max(fontScale, 1) * 2.2
+      )
+    ),
+    44,
+    64
+  );
+  const estiloCampo = {
+    height: alturaCampo,
+    fontSize: fontePlaceholder,
+    paddingLeft: paddingHorizontalCampo,
+    paddingRight: paddingHorizontalCampo,
+  };
 
   const handleLogin = async () => {
     const login = inputLogin.trim();
@@ -79,24 +110,28 @@ function Login() {
           <View style={styles.campo}>
             <Text style={styles.label}>Login</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, estiloCampo]}
               placeholder="Login:"
               placeholderTextColor="rgba(0, 0, 0, 0.5)"
               value={inputLogin}
               onChangeText={setInputLogin}
               autoCapitalize="none"
               autoCorrect={false}
+              underlineColorAndroid="transparent"
+              textAlignVertical="center"
             />
           </View>
           <View style={styles.campo}>
             <Text style={styles.label}>Senha</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, estiloCampo]}
               placeholder="Senha:"
               placeholderTextColor="rgba(0, 0, 0, 0.5)"
               value={inputSenha}
               onChangeText={setInputSenha}
               secureTextEntry
+              underlineColorAndroid="transparent"
+              textAlignVertical="center"
             />
           </View>
           <Pressable
@@ -155,14 +190,14 @@ const styles = StyleSheet.create({
   },
   input: {
     width: '85%',
-    height: 44,
     backgroundColor: colors.inputBg,
     borderWidth: 3,
     borderColor: colors.black,
     fontWeight: 'bold',
-    fontSize: 20,
-    paddingLeft: 20,
     color: colors.black,
+    paddingVertical: 0,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   botao: {
     alignItems: 'center',
